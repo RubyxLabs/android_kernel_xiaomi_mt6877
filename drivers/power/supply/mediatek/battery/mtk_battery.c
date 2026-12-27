@@ -4510,7 +4510,7 @@ static const struct file_operations adc_cali_fops = {
 
 /*************************************/
 static struct wakeup_source *battery_lock;
-static int __init battery_probe(struct platform_device *dev)
+static int battery_probe(struct platform_device *dev)
 {
 	int ret_device_file = 0;
 	int ret;

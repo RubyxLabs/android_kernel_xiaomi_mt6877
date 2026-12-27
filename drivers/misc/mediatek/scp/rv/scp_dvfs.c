@@ -111,19 +111,19 @@ static struct mtk_pm_qos_request dvfsrc_scp_vcore_req;
 
 static struct scp_dvfs_hw dvfs;
 
-const char *ulposc_ver[MAX_ULPOSC_VERSION] __initconst = {
+const char *ulposc_ver[MAX_ULPOSC_VERSION] = {
 	[ULPOSC_VER_1] = "v1",
 };
 
-const char *clk_dbg_ver[MAX_CLK_DBG_VERSION] __initconst = {
+const char *clk_dbg_ver[MAX_CLK_DBG_VERSION] = {
 	[CLK_DBG_VER_1] = "v1",
 };
 
-const char *scp_clk_ver[MAX_SCP_CLK_VERSION] __initconst = {
+const char *scp_clk_ver[MAX_SCP_CLK_VERSION] = {
 	[SCP_CLK_VER_1] = "v1",
 };
 
-struct ulposc_cali_regs cali_regs[MAX_ULPOSC_VERSION] __initdata = {
+struct ulposc_cali_regs cali_regs[MAX_ULPOSC_VERSION] = {
 	[ULPOSC_VER_1] = {
 		REG_DEFINE(con0, 0x2C0, REG_MAX_MASK, 0)
 		REG_DEFINE(cali, 0x2C0, GENMASK(CAL_BITS, 0), 0)
@@ -132,7 +132,7 @@ struct ulposc_cali_regs cali_regs[MAX_ULPOSC_VERSION] __initdata = {
 	},
 };
 
-struct clk_cali_regs clk_dbg_reg[MAX_CLK_DBG_VERSION] __initdata = {
+struct clk_cali_regs clk_dbg_reg[MAX_CLK_DBG_VERSION] = {
 	[CLK_DBG_VER_1] = {
 		REG_DEFINE(clk_misc_cfg0, 0x140, REG_MAX_MASK, 0)
 		REG_DEFINE_WITH_INIT(meter_div, 0x140, 0xFF, 24, 0, 0)
@@ -1348,7 +1348,7 @@ static const struct of_device_id scpdvfs_of_ids[] = {
 	{}
 };
 
-static int __init mt_pmic_sshub_init(void)
+static int mt_pmic_sshub_init(void)
 {
 #if defined(CONFIG_MACH_MT6885)	|| \
 	defined(CONFIG_MACH_MT6873) || \
@@ -1444,7 +1444,7 @@ void sync_ulposc_cali_data_to_scp(void)
 	}
 }
 
-static inline bool __init is_ulposc_cali_pass(unsigned int cur,
+static inline bool is_ulposc_cali_pass(unsigned int cur,
 		unsigned int target)
 {
 	if (cur > (target * (1000 - CALI_MIS_RATE) / 1000)
@@ -1459,7 +1459,7 @@ static inline bool __init is_ulposc_cali_pass(unsigned int cur,
 	return 0;
 }
 
-static unsigned int __init get_ulposc_clk_by_fmeter(void)
+static unsigned int get_ulposc_clk_by_fmeter(void)
 {
 	if (dvfs.ccf_fmeter_support)
 		return mt_get_abist_freq(dvfs.ulposc_hw.fmeter_id_ulposc2);
@@ -1471,7 +1471,7 @@ static unsigned int __init get_ulposc_clk_by_fmeter(void)
 	return 0;
 }
 
-static void __init set_ulposc_cali_value(unsigned int cali_val)
+static void set_ulposc_cali_value(unsigned int cali_val)
 {
 	int ret = 0;
 
@@ -1482,7 +1482,7 @@ static void __init set_ulposc_cali_value(unsigned int cali_val)
 	udelay(50);
 }
 
-static int __init ulposc_cali_process(unsigned int cali_idx,
+static int ulposc_cali_process(unsigned int cali_idx,
 		unsigned short *cali_res)
 {
 	unsigned int target_val = 0, current_val = 0;
@@ -1591,7 +1591,7 @@ static void turn_onoff_ulposc2(enum ulposc_onoff_enum on)
 	udelay(50);
 }
 
-static int __init mt_scp_dvfs_do_ulposc_cali_process(void)
+static int mt_scp_dvfs_do_ulposc_cali_process(void)
 {
 	int ret = 0;
 	unsigned int i;
@@ -1638,7 +1638,7 @@ static int __init mt_scp_dvfs_do_ulposc_cali_process(void)
 	return ret;
 }
 
-static int __init mt_scp_dts_get_cali_hw_setting(struct device_node *node,
+static int mt_scp_dts_get_cali_hw_setting(struct device_node *node,
 		struct ulposc_cali_hw *cali_hw)
 {
 	unsigned int i;
@@ -1692,7 +1692,7 @@ CALI_DATA_INIT_FAILED:
 	return ret;
 }
 
-static int __init mt_scp_dts_get_cali_target(struct device_node *node,
+static int mt_scp_dts_get_cali_target(struct device_node *node,
 		struct ulposc_cali_hw *cali_hw)
 {
 	int ret = 0;
@@ -1760,7 +1760,7 @@ CALI_EXT_TARGET_ALLOC_FAILED:
 	return ret;
 }
 
-static int __init mt_scp_dts_get_cali_hw_regs(struct device_node *node,
+static int mt_scp_dts_get_cali_hw_regs(struct device_node *node,
 		struct ulposc_cali_hw *cali_hw)
 {
 	const char *str = NULL;
@@ -1870,7 +1870,7 @@ static struct notifier_block scp_pm_notifier_func = {
 };
 #endif /* CONFIG_PM */
 
-static int __init mt_scp_dts_init_scp_clk_hw(struct device_node *node)
+static int mt_scp_dts_init_scp_clk_hw(struct device_node *node)
 {
 	const char *str = NULL;
 	unsigned int i;
@@ -1895,7 +1895,7 @@ static int __init mt_scp_dts_init_scp_clk_hw(struct device_node *node)
 	return -ESCP_DVFS_NO_CALI_HW_FOUND;
 }
 
-static int __init mt_scp_dts_init_cali_regmap(struct device_node *node,
+static int mt_scp_dts_init_cali_regmap(struct device_node *node,
 		struct ulposc_cali_hw *cali_hw)
 {
 	/* init regmap for calibration process */
@@ -1910,7 +1910,7 @@ static int __init mt_scp_dts_init_cali_regmap(struct device_node *node,
 	return 0;
 }
 
-static int __init mt_scp_dts_ulposc_cali_init(struct device_node *node,
+static int mt_scp_dts_ulposc_cali_init(struct device_node *node,
 		struct ulposc_cali_hw *cali_hw)
 {
 	int ret = 0;
@@ -1978,7 +1978,7 @@ static int __init mt_scp_dts_ulposc_cali_init(struct device_node *node,
 	return ret;
 }
 
-static int __init mt_scp_dts_clk_init(struct platform_device *pdev)
+static int mt_scp_dts_clk_init(struct platform_device *pdev)
 {
 	char buf[15];
 	int ret = 0;
@@ -2014,7 +2014,7 @@ static int __init mt_scp_dts_clk_init(struct platform_device *pdev)
 	return 0;
 }
 
-static int __init mt_scp_dts_init_dvfs_data(struct device_node *node,
+static int mt_scp_dts_init_dvfs_data(struct device_node *node,
 		struct dvfs_opp **opp)
 {
 	int ret = 0;
@@ -2114,12 +2114,12 @@ OPP_INIT_FAILED:
 	return ret;
 }
 
-static int __init mt_scp_dts_init_pmic_data(void)
+static int mt_scp_dts_init_pmic_data(void)
 {
 	return 0;
 }
 
-static int __init mt_scp_dts_regmap_init(struct platform_device *pdev,
+static int mt_scp_dts_regmap_init(struct platform_device *pdev,
 		struct device_node *node)
 {
 #if defined(CONFIG_MACH_MT6877)
@@ -2152,7 +2152,7 @@ static int __init mt_scp_dts_regmap_init(struct platform_device *pdev,
 	return 0;
 }
 
-static int __init mt_scp_dts_init(struct platform_device *pdev)
+static int mt_scp_dts_init(struct platform_device *pdev)
 {
 	struct device_node *node;
 	int ret = 0;
@@ -2290,7 +2290,7 @@ int scp_dvfs_feature_enable(void)
 	return scp_dvfs_enable;
 }
 
-static int __init mt_scp_dvfs_pdrv_probe(struct platform_device *pdev)
+static int mt_scp_dvfs_pdrv_probe(struct platform_device *pdev)
 {
 	int ret = 0;
 
