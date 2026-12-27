@@ -72,7 +72,7 @@ int adsp_core0_init(struct adsp_priv *pdata)
 	pdata->debugfs = debugfs_create_file("audiodsp0", S_IFREG | 0644, NULL,
 					     pdata, &adsp_debug_ops);
 
-	adsp_wq = alloc_workqueue("adsp_wq", WORK_CPU_UNBOUND | WQ_HIGHPRI, 0);
+	adsp_wq = alloc_workqueue("adsp_wq", WQ_UNBOUND | WQ_HIGHPRI, 0);
 	pdata->wq = adsp_wq;
 	init_waitqueue_head(&adsp_waitq);
 
