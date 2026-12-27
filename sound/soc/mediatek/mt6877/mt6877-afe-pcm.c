@@ -3593,10 +3593,6 @@ static const struct file_operations mt6877_debugfs_ops = {
 	.read = mt6877_debugfs_read,
 };
 
-static const struct snd_soc_component_driver mt6877_afe_pcm_component = {
-	.name = "mt6877-afe-pcm-dai",
-};
-
 static int mt6877_dai_memif_register(struct mtk_base_afe *afe)
 {
 	struct mtk_base_afe_dai *dai;
@@ -3820,21 +3816,12 @@ static int mt6877_afe_pcm_dev_probe(struct platform_device *pdev)
 
 	/* register platform */
 	ret = devm_snd_soc_register_component(&pdev->dev,
-					     &mt6877_afe_component, NULL, 0);
-	if (ret) {
-		dev_warn(dev, "err_platform\n");
-		goto err_pm_disable;
-	}
-
-	dev_info(dev, "%s(), devm_snd_soc_register_component\n", __func__);
-
-	ret = devm_snd_soc_register_component(&pdev->dev,
-					      &mt6877_afe_pcm_component,
+					      &mt6877_afe_component,
 					      afe->dai_drivers,
 					      afe->num_dai_drivers);
 	if (ret) {
-		dev_warn(dev, "err_dai_component\n");
-		goto err_dai_component;
+		dev_warn(dev, "err_platform\n");
+		goto err_pm_disable;
 	}
 
 	dev_info(dev, "%s(), --\n", __func__);
@@ -3849,10 +3836,6 @@ static int mt6877_afe_pcm_dev_probe(struct platform_device *pdev)
 #endif
 
 	return 0;
-
-err_dai_component:
-	snd_soc_unregister_component(&pdev->dev);
-
 
 err_pm_disable:
 	pm_runtime_disable(&pdev->dev);
