@@ -831,7 +831,6 @@ static int mtk_pd_adapter_probe(struct platform_device *pdev)
 {
 	int ret = 0;
 	struct mtk_pd_adapter_info *info = NULL;
-	static bool is_deferred;
 
 	chr_err("%s\n", __func__);
 
@@ -855,14 +854,8 @@ static int mtk_pd_adapter_probe(struct platform_device *pdev)
 
 	info->tcpc = tcpc_dev_get_by_name("type_c_port0");
 	if (info->tcpc == NULL) {
-		if (is_deferred == false) {
-			pr_info("%s: tcpc device not ready, defer\n", __func__);
-			is_deferred = true;
-			ret = -EPROBE_DEFER;
-		} else {
-			pr_info("%s: failed to get tcpc device\n", __func__);
-			ret = -EINVAL;
-		}
+		pr_info("%s: tcpc device not ready, defer\n", __func__);
+		ret = -EPROBE_DEFER;
 		goto err_get_tcpc_dev;
 	}
 
