@@ -4484,19 +4484,6 @@ static int adc_cali_release(struct inode *inode, struct file *file)
 	return 0;
 }
 
-static unsigned long bat_node;
-
-static int fb_early_init_dt_get_chosen(
-	unsigned long node, const char *uname, int depth, void *data)
-{
-	if (depth != 1 || (strcmp(uname, "chosen") != 0
-		&& strcmp(uname, "chosen@0") != 0))
-		return 0;
-	bat_node = node;
-	return 1;
-}
-
-
 static const struct file_operations adc_cali_fops = {
 	.owner = THIS_MODULE,
 	.unlocked_ioctl = adc_cali_ioctl,
@@ -4599,10 +4586,8 @@ static int battery_probe(struct platform_device *dev)
 	ret_device_file = device_create_file(&(dev->dev),
 		&dev_attr_reset_aging_factor);
 
-	if (of_scan_flat_dt(fb_early_init_dt_get_chosen, NULL) > 0)
-		fg_swocv_v =
-		of_get_flat_dt_prop(
-			bat_node, "atag,fg_swocv_v",
+	fg_swocv_v = of_get_property(of_chosen,
+			"atag,fg_swocv_v",
 			&fg_swocv_v_len);
 	if (fg_swocv_v == NULL) {
 		bm_err(" fg_swocv_v == NULL len = %d\n", fg_swocv_v_len);
@@ -4615,9 +4600,8 @@ static int battery_probe(struct platform_device *dev)
 			fg_swocv_v_tmp, gm.ptim_lk_v);
 	}
 
-	if (of_scan_flat_dt(fb_early_init_dt_get_chosen, NULL) > 0)
-		fg_swocv_i = of_get_flat_dt_prop(
-		bat_node, "atag,fg_swocv_i", &fg_swocv_i_len);
+	fg_swocv_i = of_get_property(of_chosen,
+			"atag,fg_swocv_i", &fg_swocv_i_len);
 	if (fg_swocv_i == NULL) {
 		bm_err(" fg_swocv_i == NULL len = %d\n", fg_swocv_i_len);
 	} else {
@@ -4631,11 +4615,8 @@ static int battery_probe(struct platform_device *dev)
 			fg_swocv_i_tmp, gm.ptim_lk_i);
 	}
 
-	if (of_scan_flat_dt(fb_early_init_dt_get_chosen, NULL) > 0)
-		shutdown_time =
-			of_get_flat_dt_prop(
-				bat_node,
-				"atag,shutdown_time",
+	shutdown_time = of_get_property(of_chosen,
+			"atag,shutdown_time",
 				&shutdown_time_len);
 	if (shutdown_time == NULL) {
 		bm_err(" shutdown_time == NULL len = %d\n", shutdown_time_len);
@@ -4650,10 +4631,8 @@ static int battery_probe(struct platform_device *dev)
 			shutdown_time_tmp, gm.pl_shutdown_time);
 	}
 
-	if (of_scan_flat_dt(fb_early_init_dt_get_chosen, NULL) > 0)
-		boot_voltage =
-		of_get_flat_dt_prop(
-			bat_node, "atag,boot_voltage",
+	boot_voltage = of_get_property(of_chosen,
+			"atag,boot_voltage",
 			&boot_voltage_len);
 	if (boot_voltage == NULL) {
 		bm_err(" boot_voltage == NULL len = %d\n", boot_voltage_len);
