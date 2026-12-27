@@ -66,7 +66,7 @@ struct ccmni_ccci_cfg eccci_ccmni_cfg = {
 	.napi_poll_weigh = NAPI_POLL_WEIGHT,
 };
 
-static struct ccmni_ch ccmni_ch_arr[] = {
+static struct ccmni_ch ccmni_ch_arr[CCMNI_INTERFACE_NUM] = {
 	{CCCI_CCMNI1_RX, 0xFF, CCCI_CCMNI1_TX, 0xFF, CCCI_CCMNI1_DL_ACK},
 	{CCCI_CCMNI2_RX, 0xFF, CCCI_CCMNI2_TX, 0xFF, CCCI_CCMNI2_DL_ACK},
 	{CCCI_CCMNI3_RX, 0xFF, CCCI_CCMNI3_TX, 0xFF, CCCI_CCMNI3_TX},
@@ -88,7 +88,6 @@ static struct ccmni_ch ccmni_ch_arr[] = {
 	{CCCI_CCMNI19_RX, 0xFF, CCCI_CCMNI19_TX, 0xFF, CCCI_CCMNI19_TX},
 	{CCCI_CCMNI20_RX, 0xFF, CCCI_CCMNI20_TX, 0xFF, CCCI_CCMNI20_TX},
 	{CCCI_CCMNI21_RX, 0xFF, CCCI_CCMNI21_TX, 0xFF, CCCI_CCMNI21_TX},
-#if defined(CONFIG_MTK_SRIL_SUPPORT)
 	{CCCI_CCMNI22_RX, 0xFF, CCCI_CCMNI22_TX, 0xFF, CCCI_CCMNI22_TX},
 	{CCCI_CCMNI23_RX, 0xFF, CCCI_CCMNI23_TX, 0xFF, CCCI_CCMNI23_TX},
 	{CCCI_CCMNI24_RX, 0xFF, CCCI_CCMNI24_TX, 0xFF, CCCI_CCMNI24_TX},
@@ -98,7 +97,6 @@ static struct ccmni_ch ccmni_ch_arr[] = {
 	{CCCI_CCMNI28_RX, 0xFF, CCCI_CCMNI28_TX, 0xFF, CCCI_CCMNI28_TX},
 	{CCCI_CCMNI29_RX, 0xFF, CCCI_CCMNI29_TX, 0xFF, CCCI_CCMNI29_TX},
 	{CCCI_CCMNI30_RX, 0xFF, CCCI_CCMNI30_TX, 0xFF, CCCI_CCMNI30_TX},
-#endif
 };
 
 /* Time in ns. This number must be less than 500ms. */
