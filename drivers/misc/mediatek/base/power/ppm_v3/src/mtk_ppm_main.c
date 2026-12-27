@@ -1180,7 +1180,7 @@ NO_DOE:
 	ppm_main_info.is_doe_enabled = 0;
 	ppm_info("ppm driver init done (no DoE)!\n");
 
-	return ret;
+	return 0;
 }
 
 static void __exit ppm_main_exit(void)
