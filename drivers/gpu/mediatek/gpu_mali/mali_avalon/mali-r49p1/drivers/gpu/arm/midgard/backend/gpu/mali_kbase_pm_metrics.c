@@ -463,6 +463,14 @@ static void kbase_pm_get_dvfs_utilisation_calc(struct kbase_device *kbdev, ktime
 			kbdev->pm.backend.metrics.values.busy_gl += ns_time;
 		if (kbdev->pm.backend.metrics.active_gl_ctx[2])
 			kbdev->pm.backend.metrics.values.busy_gl += ns_time;
+#if IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
+		if (kbdev->pm.backend.metrics.active_gl_ctx[0])
+			kbdev->pm.backend.metrics.values.busy_gl_plus[0] += ns_time;
+		if (kbdev->pm.backend.metrics.active_gl_ctx[1])
+			kbdev->pm.backend.metrics.values.busy_gl_plus[1] += ns_time;
+		if (kbdev->pm.backend.metrics.active_gl_ctx[2])
+			kbdev->pm.backend.metrics.values.busy_gl_plus[2] += ns_time;
+#endif
 	} else {
 		kbdev->pm.backend.metrics.values.time_idle +=
 			(u32)(ktime_to_ns(diff) >> KBASE_PM_TIME_SHIFT);
@@ -513,6 +521,11 @@ void kbase_pm_get_dvfs_metrics(struct kbase_device *kbdev, struct kbasep_pm_metr
 	diff->busy_cl[0] = cur->busy_cl[0] - last->busy_cl[0];
 	diff->busy_cl[1] = cur->busy_cl[1] - last->busy_cl[1];
 	diff->busy_gl = cur->busy_gl - last->busy_gl;
+#if IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
+	diff->busy_gl_plus[0] = cur->busy_gl_plus[0] - last->busy_gl_plus[0];
+	diff->busy_gl_plus[1] = cur->busy_gl_plus[1] - last->busy_gl_plus[1];
+	diff->busy_gl_plus[2] = cur->busy_gl_plus[2] - last->busy_gl_plus[2];
+#endif
 #endif
 
 	*last = *cur;
