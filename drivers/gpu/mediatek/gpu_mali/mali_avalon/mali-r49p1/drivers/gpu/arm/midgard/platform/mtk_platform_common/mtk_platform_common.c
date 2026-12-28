@@ -15,7 +15,7 @@
 #include <ged_type.h>
 
 #if IS_ENABLED(CONFIG_MTK_AEE_FEATURE)
-#include <mt-plat/aee.h>
+#include <aee.h>
 #endif /* CONFIG_MTK_AEE_FEATURE */
 
 #if IS_ENABLED(CONFIG_MALI_MTK_DEBUG) || IS_ENABLED(CONFIG_MALI_MTK_DEBUG_DUMP)
@@ -411,25 +411,6 @@ int mtk_common_gpufreq_commit(int opp_idx)
 	return ret;
 }
 
-int mtk_common_gpufreq_dual_commit(int gpu_oppidx, int stack_oppidx)
-{
-	int ret = -1;
-
-	mutex_lock(&mfg_pm_lock);
-	if (stack_oppidx >= 0 && mtk_common_pm_is_mfg_active()) {
-#if IS_ENABLED(CONFIG_MTK_GPUFREQ_V2)
-		ret = mtk_common_gpufreq_bringup() ?
-			-1 : gpufreq_dual_commit(gpu_oppidx, stack_oppidx);
-#else
-		ret = mtk_common_gpufreq_bringup() ?
-			-1 : mt_gpufreq_target(stack_oppidx, KIR_POLICY);
-#endif /* CONFIG_MTK_GPUFREQ_V2 */
-	}
-	mutex_unlock(&mfg_pm_lock);
-
-	return ret;
-}
-
 int mtk_common_ged_dvfs_get_last_commit_idx(void)
 {
 #if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
@@ -437,126 +418,6 @@ int mtk_common_ged_dvfs_get_last_commit_idx(void)
 #else
 	return -1;
 #endif
-}
-
-int mtk_common_ged_dvfs_get_last_commit_top_idx(void)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (int)ged_dvfs_get_last_commit_top_idx();
-#else
-	return -1;
-#endif
-}
-
-int mtk_common_ged_dvfs_get_last_commit_stack_idx(void)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (int)ged_dvfs_get_last_commit_stack_idx();
-#else
-	return -1;
-#endif
-}
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_idx(void)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_idx();
-#else
-	return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_top_idx(void)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_top_idx();
-#else
-	return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_stack_idx(void)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_stack_idx();
-#else
-	return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_dual(void) {
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-		return (unsigned long)ged_dvfs_write_sysram_last_commit_dual();
-#else
-		return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_idx_test(int commit_idx) {
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_idx_test(commit_idx);
-#else
-	return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_top_idx_test(int commit_idx)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_top_idx_test(commit_idx);
-#else
-	return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_stack_idx_test(int commit_idx)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_stack_idx_test(commit_idx);
-#else
-	return -1;
-#endif
-}
-
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_dual_test(int top_idx, int stack_idx)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return (unsigned long)ged_dvfs_write_sysram_last_commit_dual_test(top_idx, stack_idx);
-#else
-	return -1;
-#endif
-}
-
-int mtk_common_ged_dvfs_update_step_size(int low_step, int med_step, int high_step)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY)
-	return ged_dvfs_update_step_size(low_step, med_step, high_step);
-#else
-	return -1;
-#endif
-}
-
-void mtk_common_get_system_timer_and_record(struct kbase_device *kbdev)
-{
-#if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && \
-	IS_ENABLED(CONFIG_MALI_MTK_DVFS_POLICY) && \
-	IS_ENABLED(CONFIG_MALI_MTK_GPU_DVFS_READ_SOC_TIMER)
-	u64 system_time_tmp = 0;
-	bool gpu_ready;
-
-	lockdep_assert_held(&kbdev->hwaccess_lock);
-
-	gpu_ready = kbdev->pm.backend.gpu_ready;
-
-	if (gpu_ready) {
-		kbase_backend_get_gpu_time_norequest(kbdev, NULL, &system_time_tmp, NULL);
-		ged_dvfs_record_soc_timer(system_time_tmp);
-	}
-
-	return;
-#else
-	return;
-#endif
-
 }
 
 int mtk_common_ged_pwr_hint(int pwr_hint)
@@ -907,12 +768,12 @@ void mtk_common_device_term(struct kbase_device *kbdev)
 #ifdef CONFIG_MALI_MTK_SHADER_PWR_CTL_WA
 void mtk_set_gpufreq_clock_parking_lock(unsigned long *pFlags)
 {
-	_gpufreq_clock_parking_lock(pFlags);
+	mt_gpufreq_clock_parking_lock(pFlags);
 }
 
 void mtk_set_gpufreq_clock_parking_unlock(unsigned long *pFlags)
 {
-	_gpufreq_clock_parking_unlock(pFlags);
+	mt_gpufreq_clock_parking_unlock(pFlags);
 }
 
 int mtk_set_gpufreq_clock_parking(int clksrc)
@@ -926,7 +787,7 @@ int mtk_set_gpufreq_clock_parking(int clksrc)
 	int ret = 0;
 
 	if (mtk_common_pm_is_mfg_active())
-		ret = _gpufreq_clock_parking(clksrc);
+		ret = mt_gpufreq_clock_parking(clksrc);
 	else
 		pr_info("MALI: set clock parking at power off\n");
 

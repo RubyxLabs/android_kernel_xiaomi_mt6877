@@ -61,23 +61,9 @@ void mtk_common_pm_mfg_idle(void);
 void mtk_common_debug(enum mtk_common_debug_types type, struct kbase_context *kctx, u64 hook_point);
 int mtk_common_gpufreq_bringup(void);
 int mtk_common_gpufreq_commit(int opp_idx);
-int mtk_common_gpufreq_dual_commit(int gpu_oppidx, int stack_oppidx);
 int mtk_common_ged_dvfs_get_last_commit_idx(void);
-int mtk_common_ged_dvfs_get_last_commit_top_idx(void);
-int mtk_common_ged_dvfs_get_last_commit_stack_idx(void);
 
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_idx(void);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_top_idx(void);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_stack_idx(void);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_idx_test(int commit_idx);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_top_idx_test(int commit_idx);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_stack_idx_test(int commit_idx);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_dual(void);
-unsigned long mtk_common_ged_dvfs_write_sysram_last_commit_dual_test(int top_idx, int stack_idx);
 int mtk_common_ged_pwr_hint(int pwr_hint);
-void mtk_common_get_system_timer_and_record(struct kbase_device *kbdev);
-
-int mtk_common_ged_dvfs_update_step_size(int low_step, int med_step, int high_step);
 
 int mtk_common_device_init(struct kbase_device *kbdev);
 void mtk_common_device_term(struct kbase_device *kbdev);
