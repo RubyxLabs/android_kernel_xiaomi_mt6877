@@ -4,6 +4,7 @@
  */
 
 #include <linux/delay.h>
+#include <linux/iopoll.h>
 #include <linux/sched/clock.h>
 
 #include "hal_config_power.h"
@@ -1312,6 +1313,11 @@ static int set_power_mtcmos(enum DVFS_USER user, void *param)
 			ret = rpc_power_status_check(0, 1);
 			if (ret)
 				return ret;
+
+			/* CG_CON reads 0 until the domain is up, then all gated. */
+			if (readl_poll_timeout_atomic(APU_VCORE_CG_CON, regValue,
+						      regValue, 2, 1000))
+				LOG_WRN("%s vcore is not up yet\n", __func__);
 
 			// clear inner dummy CG (true enable but bypass disable)
 			ret = enable_apu_conn_vcore_clock();
