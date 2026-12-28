@@ -145,6 +145,8 @@
 #include <linux/memory_group_manager.h>
 #endif
 
+#include <mtk_gpufreq.h>
+
 #if defined(CONFIG_MALI_MTK_GPU_BM_JM)
 #include <gpu_bm.h>
 #if IS_ENABLED(CONFIG_MTK_TINYSYS_SSPM_SUPPORT)
@@ -6489,6 +6491,9 @@ static int kbase_platform_device_probe(struct platform_device *pdev)
 	struct kbase_device *kbdev;
 	int err = 0;
 
+	if (mt_gpufreq_not_ready())
+		return -EPROBE_DEFER;
+
 	mali_kbase_print_cs_experimental();
 
 	kbdev = kbase_device_alloc();
@@ -6525,8 +6530,7 @@ static int kbase_platform_device_probe(struct platform_device *pdev)
 	} else {
 
 #if defined(CONFIG_MALI_MTK_GPU_BM_JM)
-		err = mtk_bandwith_resource_init(kbdev);
-		if (err)
+		if (mtk_bandwith_resource_init(kbdev))
 			pr_info("@%s: GPU BM init failed (JM)\n", __func__);
 #endif /* CONFIG_MALI_MTK_GPU_BM_JM */
 
