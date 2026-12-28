@@ -1209,11 +1209,8 @@ signed int CmdqMSSHW(struct frame *frame)
 #endif
 #ifdef MFB_PMQOS
 	ret = MFBQOS_Update(1, 0, pMssConfig->qos);
-	if (ret) {
-		MFBQOS_Update(0, 0, 0);
-		cmdq_pkt_destroy(handle);
-		return ret;
-	}
+	if (ret)
+		LOG_WRN("%s qos vote failed: %d\n", __func__, ret);
 #endif
 	ret = cmdq_pkt_flush_threaded(handle, mss_norm_sirq, (void *)handle);
 	if (ret < 0) {
@@ -1369,11 +1366,8 @@ signed int vCmdqMSSHW(struct frame *frame)
 #endif
 #ifdef MFB_PMQOS
 	ret = MFBQOS_Update(1, 1, pMssConfig->qos);
-	if (ret) {
-		MFBQOS_Update(0, 1, 0);
-		cmdq_pkt_destroy(handle);
-		return ret;
-	}
+	if (ret)
+		LOG_WRN("%s qos vote failed: %d\n", __func__, ret);
 #endif
 	ret = cmdq_pkt_flush_threaded(handle, mss_vss_sirq, (void *)handle);
 	if (ret < 0) {
@@ -1564,11 +1558,8 @@ signed int CmdqMSFHW(struct frame *frame)
 #endif
 #ifdef MFB_PMQOS
 	ret = MFBQOS_Update(1, 2, pMsfConfig->qos);
-	if (ret) {
-		MFBQOS_Update(0, 2, 0);
-		cmdq_pkt_destroy(handle);
-		return ret;
-	}
+	if (ret)
+		LOG_WRN("%s qos vote failed: %d\n", __func__, ret);
 #endif
 	ret = cmdq_pkt_flush_threaded(handle, msf_norm_sirq, (void *)handle);
 	if (ret < 0) {
@@ -1719,11 +1710,8 @@ signed int vCmdqMSFHW(struct frame *frame)
 #endif
 #ifdef MFB_PMQOS
 	ret = MFBQOS_Update(1, 3, pMsfConfig->qos);
-	if (ret) {
-		MFBQOS_Update(0, 3, 0);
-		cmdq_pkt_destroy(handle);
-		return ret;
-	}
+	if (ret)
+		LOG_WRN("%s qos vote failed: %d\n", __func__, ret);
 #endif
 	ret = cmdq_pkt_flush_threaded(handle, msf_vss_sirq, (void *)handle);
 	if (ret < 0) {
