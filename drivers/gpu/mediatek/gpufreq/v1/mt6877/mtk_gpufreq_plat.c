@@ -3539,10 +3539,6 @@ static void __mt_gpufreq_setup_opp_power_table(int num)
 				g_power_table[i].gpufreq_vgpu,
 				g_power_table[i].gpufreq_power);
 	}
-
-#ifdef CONFIG_THERMAL
-	mtk_gpufreq_register(g_power_table, num);
-#endif
 }
 
 /*
@@ -4079,6 +4075,12 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 
 	/* Publish initialized state before allowing the Mali probe to proceed. */
 	smp_store_release(&g_probe_done, true);
+
+#ifdef CONFIG_THERMAL
+	if (g_power_table)
+		mtk_gpufreq_register(g_power_table, NUM_OF_OPP_IDX);
+#endif
+
 	gpufreq_pr_info("@%s: driver init is finished\n", __func__);
 
 	return 0;
