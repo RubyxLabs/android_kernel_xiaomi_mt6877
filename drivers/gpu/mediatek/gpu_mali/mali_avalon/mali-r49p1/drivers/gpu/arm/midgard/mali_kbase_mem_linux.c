@@ -1448,12 +1448,12 @@ static int kbase_mem_umm_map_attachment(struct kbase_context *kctx, struct kbase
 		for (j = 0; (j < pages) && (count < reg->nr_pages); j++, count++)
 			*pa++ = as_tagged(phy_addr + (j << PAGE_SHIFT));
 #else
-		WARN_ONCE(sg_dma_address(s) & (PAGE_SIZE - 1),
-			  "sg_dma_address(s)=%llx is not aligned to PAGE_SIZE\n",
-			  (unsigned long long)sg_dma_address(s));
+		WARN_ONCE(sg_phys(s) & (PAGE_SIZE - 1),
+			  "sg_phys(s)=%llx is not aligned to PAGE_SIZE\n",
+			  (unsigned long long)sg_phys(s));
 
 		for (j = 0; (j < pages) && (count < reg->nr_pages); j++, count++)
-			*pa++ = as_tagged(sg_dma_address(s) + (j << PAGE_SHIFT));
+			*pa++ = as_tagged(sg_phys(s) + (j << PAGE_SHIFT));
 #endif /* CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM && CONFIG_MTK_GZ_KREE && CONFIG_MALI_MTK_PROTECTED_PATCH */
 		WARN_ONCE(j < pages, "sg list from dma_buf_map_attachment > dma_buf->size=%zu\n",
 			  alloc->imported.umm.dma_buf->size);
