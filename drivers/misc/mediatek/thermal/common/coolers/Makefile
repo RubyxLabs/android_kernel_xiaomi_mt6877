@@ -268,6 +268,7 @@ endif
 
 ifeq ($(CONFIG_MACH_MT6877),y)
 obj-$(CONFIG_THERMAL) += mtk_cooler_atm.o
+obj-$(CONFIG_THERMAL) += mtk_cooler_gpu_cus.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_dtm.o
 obj-$(CONFIG_THERMAL) += mtk_cooler_sysrst.o
 ifeq ($(CONFIG_MTK_THERMAL_PA_VIA_ATCMD),y)

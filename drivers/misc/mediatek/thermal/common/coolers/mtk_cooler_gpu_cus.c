@@ -1,14 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2019 MediaTek Inc.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
  */
 
 #ifdef pr_fmt
@@ -43,7 +35,7 @@ static int mtk_cl_gpu_get_max_state
 	return 0;
 }
 
-	static int mtk_cl_gpu_get_cur_state
+static int mtk_cl_gpu_get_cur_state
 (struct thermal_cooling_device *cdev, unsigned long *state)
 {
 	*state = g_gpu_level;
@@ -53,7 +45,7 @@ static int mtk_cl_gpu_get_max_state
 static int mtk_cl_gpu_set_cur_state
 (struct thermal_cooling_device *cdev, unsigned long state)
 {
-	if (mtk_gpu_power != NULL && state >= 0 &&
+	if (mtk_gpu_power != NULL &&
 		state < Num_of_GPU_OPP - gpu_max_opp) {
 		g_gpu_level = state;
 		if (g_gpu_level == 0)
@@ -66,7 +58,7 @@ static int mtk_cl_gpu_set_cur_state
 					gpu_max_opp].gpufreq_power);
 		}
 
-		mt_gpufreq_thermal_protect( (g_gpu_level == 0) ? 0 :
+		mt_gpufreq_thermal_protect((g_gpu_level == 0) ? 0 :
 			mtk_gpu_power[g_gpu_level +
 				gpu_max_opp].gpufreq_power);
 	} else {
@@ -79,30 +71,11 @@ static int mtk_cl_gpu_set_cur_state
 	return 0;
 }
 
-static int mtk_cl_gpu_get_available
-(struct thermal_cooling_device *cdev, char *available)
-{
-	int i  = 0, len = 0;
-
-	if (mtk_gpu_power != NULL) {
-		for (i = 0; i < Num_of_GPU_OPP - gpu_max_opp; i++){
-			len += snprintf(available+len, 256, "%d %u %u\n", i, mtk_gpu_power[i + gpu_max_opp].gpufreq_khz, mtk_gpu_power[i+gpu_max_opp].gpufreq_power);
-			mtk_cooler_gpu_dprintk("len=%d\n",len);
-			mtk_cooler_gpu_dprintk("%u %u\n",mtk_gpu_power[i + gpu_max_opp].gpufreq_khz, mtk_gpu_power[i + gpu_max_opp].gpufreq_power);
-		}
-	} else
-		mtk_cooler_gpu_dprintk("%s: not gpu_power table\n", __func__);
-	
-	return 0;
-}
-
-
 /* bind fan callbacks to fan device */
 static struct thermal_cooling_device_ops mtk_cl_gpu_ops = {
 	.get_max_state = mtk_cl_gpu_get_max_state,
 	.get_cur_state = mtk_cl_gpu_get_cur_state,
 	.set_cur_state = mtk_cl_gpu_set_cur_state,
-	.get_available = mtk_cl_gpu_get_available,
 };
 
 static int mtk_cooler_gpu_register_ltf(void)
