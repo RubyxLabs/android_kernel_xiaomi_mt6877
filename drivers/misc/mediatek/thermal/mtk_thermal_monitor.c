@@ -1145,6 +1145,8 @@ static void __exit mtkthermal_exit(void)
  * ************************************
  */
 
+static struct thermal_cooling_device_ops mtk_cooling_wrapper_dev_ops;
+
 /*
  * .bind wrapper: bind the thermal zone device with a thermal cooling device.
  */
@@ -1153,6 +1155,10 @@ static int mtk_thermal_wrapper_bind
 {
 	int ret = 0;
 	struct thermal_zone_device_ops *ops;
+
+	/* Only coolers registered through the monitor carry its data. */
+	if (cdev->ops != &mtk_cooling_wrapper_dev_ops)
+		return 0;
 
 	/* WARNING! bind will invoke
 	 * mtk_thermal_zone_bind_cooling_device_wrapper(),
@@ -1225,6 +1231,9 @@ static int mtk_thermal_wrapper_unbind
 {
 	int ret = 0;
 	struct thermal_zone_device_ops *ops;
+
+	if (cdev->ops != &mtk_cooling_wrapper_dev_ops)
+		return 0;
 
 #if MTK_THERMAL_MONITOR_CONDITIONAL_COOLING
 	{
