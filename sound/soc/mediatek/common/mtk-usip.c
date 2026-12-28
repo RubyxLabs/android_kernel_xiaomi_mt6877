@@ -29,7 +29,7 @@
 
 #define NUM_MPU_REGION 3
 
-int EMI_TABLE[3][3]
+static const int EMI_TABLE[3][3]
 	= {{0, 0, 0x30000}, {1, 0x30000, 0x8000}, {2, 0x38000, 0x28000} };
 
 enum {
@@ -62,7 +62,7 @@ static long usip_ioctl(struct file *fp, unsigned int cmd, unsigned long arg)
 	int ret = 0;
 	long size_for_spe = 0;
 
-	pr_info("%s(), cmd 0x%x, arg %lu, memory_size = %ld addr_phy = 0x%llx\n",
+	pr_info("%s(), cmd 0x%x, arg %lu, memory_size = %zu addr_phy = 0x%llx\n",
 		 __func__, cmd, arg, usip.memory_size, usip.addr_phy);
 
 	size_for_spe = EMI_TABLE[SP_EMI_AP_USIP_PARAMETER][SP_EMI_SIZE];
@@ -95,7 +95,7 @@ static long usip_ioctl(struct file *fp, unsigned int cmd, unsigned long arg)
 			sizeof(usip.adsp_phone_call_enh_config))) {
 			pr_info("%s(), Fail copy CALL_ENH_CONFIG from user Ptr: %x",
 				__func__,
-				arg);
+				usip.adsp_phone_call_enh_config);
 			ret = -1;
 		}
 		pr_info("%s(): in SET_USIP_ADSP_PHONE_CALL_ENH_CONFIG: %d",
@@ -125,7 +125,7 @@ static long usip_compat_ioctl(struct file *fp, unsigned int cmd,
 }
 #endif
 
-int usip_mmap_data(struct usip_info *usip, struct vm_area_struct *area)
+static int usip_mmap_data(struct usip_info *usip, struct vm_area_struct *area)
 {
 	long size;
 	unsigned long offset;
@@ -152,7 +152,7 @@ int usip_mmap_data(struct usip_info *usip, struct vm_area_struct *area)
 
 	pfn = usip->addr_phy >> PAGE_SHIFT;
 	/* ensure that memory does not get swapped to disk */
-	area->vm_flags |= VM_IO;
+	vm_flags_set(area, VM_IO);
 	/* ensure non-cacheable */
 	area->vm_page_prot = pgprot_noncached(area->vm_page_prot);
 	ret = remap_pfn_range(area, area->vm_start,
@@ -189,23 +189,15 @@ static void usip_get_addr(void)
 	int size_o = 0;
 	phys_addr_t phys_addr;
 
-	phys_addr_t srw_base;
-	unsigned int srw_size;
-	phys_addr_t r_rw_base;
-	unsigned int r_rw_size;
-
 	phys_addr = get_smem_phy_start_addr(MD_SYS1,
 					    SMEM_USER_RAW_USIP, &size_o);
-	if (phys_addr == 0) {
-		pr_info("%s(), cannot get emi addr from ccci", __func__);
+	if (phys_addr == 0 || size_o <= 0) {
+		pr_info("%s(), cannot get emi addr from ccci\n", __func__);
 		usip.memory_ready = false;
 	} else {
 		usip.memory_ready = true;
 
-		get_md_resv_mem_info(MD_SYS1, &r_rw_base, &r_rw_size,
-				     &srw_base, &srw_size);
-		pr_info("%s(), 0x%llx %d 0x%llx %d 0x%llx", __func__,
-			r_rw_base, r_rw_size, srw_base, srw_size, phys_addr);
+		pr_info("%s(), %pa size 0x%x\n", __func__, &phys_addr, size_o);
 
 		usip.memory_size = size_o;
 		usip.addr_phy = phys_addr;
@@ -375,4 +367,3 @@ module_exit(usip_exit);
 
 MODULE_DESCRIPTION("Mediatek uSip memory control");
 MODULE_LICENSE("GPL v2");
-
