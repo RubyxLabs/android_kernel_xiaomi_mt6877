@@ -1836,6 +1836,9 @@ void clk_buf_post_init(void)
 	/* no need to use XO_NFC if no NFC */
 	clk_buf_ctrl_internal(CLK_BUF_NFC, CLK_BUF_FORCE_OFF);
 	CLK_BUF3_STATUS = CLOCK_BUFFER_DISABLE;
+#elif defined(CONFIG_MACH_MT6877)
+	clk_buf_ctrl_internal(CLK_BUF_NFC, CLK_BUF_FORCE_ON);
+	CLK_BUF3_STATUS = CLOCK_BUFFER_SW_CONTROL;
 #endif
 #ifdef CLKBUF_USE_BBLPM
 	if (bblpm_switch == 2) {
