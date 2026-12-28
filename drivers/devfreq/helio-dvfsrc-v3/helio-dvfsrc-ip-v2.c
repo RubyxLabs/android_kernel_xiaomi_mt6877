@@ -316,7 +316,9 @@ int commit_data(int type, int data, int check_spmfw)
 		dvfsrc_set_vcore_request(level,
 				VCORE_SCP_GEAR_MASK, VCORE_SCP_GEAR_SHIFT);
 
-		if (!is_dvfsrc_forced() && check_spmfw) {
+		/* The gear only counts while the SCP holds its request. */
+		if (!is_dvfsrc_forced() && check_spmfw &&
+		    vcorefs_get_scp_req_status()) {
 			udelay(1);
 			ret = dvfsrc_wait_for_completion(
 				dvfsrc_read(DVFSRC_TARGET_LEVEL) == 0,
