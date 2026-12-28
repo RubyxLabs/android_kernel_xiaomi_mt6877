@@ -110,9 +110,21 @@ int ged_ge_alloc(int region_num, uint32_t *region_sizes)
 	unsigned long flags;
 	int fd;
 	int i;
-	struct GEEntry *entry =
-		(struct GEEntry *)kmem_cache_zalloc(gPoolCache, GFP_KERNEL);
+	struct GEEntry *entry;
 
+	/* Avoid using the unpredictable value for Fuzzing */
+	region_num = GE_ALLOC_STRUCT_NUM;
+
+	for (i = 0; i < region_num; ++i) {
+		if (region_sizes[i] <= 0 ||
+			region_sizes[i] > GE_MAX_REGION_SIZE) {
+			GED_PDEBUG("check size fail region_sizes[%d]:%u\n",
+				i, region_sizes[i]);
+			return -1;
+		}
+	}
+
+	entry = (struct GEEntry *)kmem_cache_zalloc(gPoolCache, GFP_KERNEL);
 	if (!entry) {
 		GED_PDEBUG("alloc entry fail, size:%zu\n",
 			sizeof(struct GEEntry));
@@ -134,9 +146,6 @@ int ged_ge_alloc(int region_num, uint32_t *region_sizes)
 		GED_PDEBUG("anon_inode_getfile() fail\n");
 		goto err_entry_file;
 	}
-
-	/* Avoid using the unpredictable value for Fuzzing */
-	region_num = GE_ALLOC_STRUCT_NUM;
 
 	entry->region_num = region_num;
 	entry->data =
@@ -186,12 +195,14 @@ static int valid_parameters(struct GEEntry *entry, int region_id,
 	int u32_offset, int u32_size)
 {
 	if (region_id < 0 || region_id >= entry->region_num ||
-	u32_offset < 0 || u32_size < 0 ||
-	u32_offset * sizeof(uint32_t) > entry->region_sizes[region_id] ||
-	(u32_offset + u32_size) * sizeof(uint32_t) >
-		entry->region_sizes[region_id]
-	) {
-
+		u32_offset < 0 ||
+		u32_offset >= (GE_MAX_REGION_SIZE / sizeof(uint32_t)) ||
+		u32_size <= 0 ||
+		u32_size > (GE_MAX_REGION_SIZE / sizeof(uint32_t)) ||
+		u32_offset * sizeof(uint32_t) >= entry->region_sizes[region_id] ||
+		u32_size * sizeof(uint32_t) > entry->region_sizes[region_id] ||
+		(u32_offset + u32_size) * sizeof(uint32_t) >
+		entry->region_sizes[region_id]) {
 		GED_PDEBUG("fail, invalid r_id %d, o %d, s %d\n",
 				region_id, u32_offset, u32_size);
 
@@ -325,7 +336,7 @@ int ged_bridge_ge_alloc(
 int ged_bridge_ge_get(
 	struct GED_BRIDGE_IN_GE_GET *psGET_IN,
 	struct GED_BRIDGE_OUT_GE_GET *psGET_OUT,
-	int output_package_size)
+	int output_buffer_size)
 {
 	/* in gpu_ext/ged/lib/ged_ge.cpp. ged_ge_get()
 	 * iOutSize will show the header size and data size.
@@ -333,21 +344,24 @@ int ged_bridge_ge_get(
 	int header_size = sizeof(struct GED_BRIDGE_OUT_GE_GET);
 
 	if (psGET_IN->uint32_offset < 0 ||
-			psGET_IN->uint32_offset >= 0x20000000ULL ||
-			psGET_IN->uint32_size < 0 ||
-			psGET_IN->uint32_size >= 0x20000000ULL) {
-		pr_info("[%s] invalid offset(%d) or size(%d)",
+		psGET_IN->uint32_offset >= (GE_MAX_REGION_SIZE / sizeof(uint32_t)) ||
+		psGET_IN->uint32_size <= 0 ||
+		psGET_IN->uint32_size > (GE_MAX_REGION_SIZE / sizeof(uint32_t))) {
+		GED_PDEBUG("[%s] invalid offset(%d) or size(%d)",
 				__func__,
 				psGET_IN->uint32_offset,
 				psGET_IN->uint32_size);
 		return -EFAULT;
 	}
-	if ((output_package_size - header_size) !=
-		psGET_IN->uint32_size * sizeof(uint32_t)) {
-		pr_info("[%s] data (%d byte) != u32_size (%d byte)",
+	// check output buffer alloc size
+	if (output_buffer_size !=
+		header_size +
+		(psGET_IN->uint32_size * sizeof(uint32_t))) {
+		GED_PDEBUG("[%s] output_buffer_size (%d byte) != header_size + u32_size (%d byte)",
 			__func__,
-			(int)(output_package_size - header_size),
-			(int)(psGET_IN->uint32_size * sizeof(uint32_t)));
+			(unsigned int)output_buffer_size,
+			(unsigned int)(header_size +
+				(psGET_IN->uint32_size * sizeof(uint32_t))));
 		return -EFAULT;
 	}
 
@@ -363,27 +377,29 @@ int ged_bridge_ge_get(
 int ged_bridge_ge_set(
 	struct GED_BRIDGE_IN_GE_SET *psSET_IN,
 	struct GED_BRIDGE_OUT_GE_SET *psSET_OUT,
-	int input_package_size)
+	int input_buffer_size)
 {
-
 	int header_size = sizeof(struct GED_BRIDGE_IN_GE_SET);
 
 	if (psSET_IN->uint32_offset < 0 ||
-			psSET_IN->uint32_offset >= 0x20000000ULL ||
-			psSET_IN->uint32_size < 0 ||
-			psSET_IN->uint32_size >= 0x20000000ULL) {
-		pr_info("[%s] invalid offset(%d) or size(%d)",
+		psSET_IN->uint32_offset >= (GE_MAX_REGION_SIZE / sizeof(uint32_t)) ||
+		psSET_IN->uint32_size <= 0 ||
+		psSET_IN->uint32_size > (GE_MAX_REGION_SIZE / sizeof(uint32_t))) {
+		GED_PDEBUG("[%s] invalid offset(%d) or size(%d)",
 				__func__,
 				psSET_IN->uint32_offset,
 				psSET_IN->uint32_size);
 		return -EFAULT;
 	}
-	if ((input_package_size - header_size) !=
-		psSET_IN->uint32_size * sizeof(uint32_t)) {
-		pr_info("[%s] data (%d byte) != u32_size (%d byte)",
+	// check input buffer alloc size
+	if (input_buffer_size !=
+		header_size +
+		(psSET_IN->uint32_size * sizeof(uint32_t))) {
+		GED_PDEBUG("[%s] input_buffer_size (%d byte) != header_size + u32_size (%d byte)",
 			__func__,
-			(int)(input_package_size - header_size),
-			(int)(psSET_IN->uint32_size * sizeof(uint32_t)));
+			(unsigned int)input_buffer_size,
+			(unsigned int)(header_size +
+				(psSET_IN->uint32_size * sizeof(uint32_t))));
 		return -EFAULT;
 	}
 
