@@ -1,5 +1,3 @@
-#include $(src)/Kbuild-mtk-custom-env
-
 curr := platform/mtk_platform_common
 
 mali_kbase-y += $(curr)/mtk_platform_common.o
@@ -103,7 +101,4 @@ ifeq ($(CONFIG_MALI_MTK_UNHANDLED_PAGE_FAULT_DEBUG),y)
     mali_kbase-y += $(curr)/mtk_platform_upf_counter.o
 endif ## CONFIG_MALI_MTK_UNHANDLED_PAGE_FAULT_DEBUG ##
 
-ccflags-y += -I$(srctree)/drivers/devfreq/
-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/perf_common/
-ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/tinysys_scmi/
 ccflags-y += -Wno-unused-variable -Wno-unused-function

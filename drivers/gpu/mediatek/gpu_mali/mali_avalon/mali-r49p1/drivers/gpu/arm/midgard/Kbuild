@@ -68,6 +68,8 @@ endif
 # Configurations
 #
 
+include $(src)/Kbuild-mtk-custom-env
+
 # Driver version string which is returned to userspace via an ioctl
 MALI_RELEASE_NAME ?= '"r49p1-03bet0"'
 # Set up defaults if not defined by build system
@@ -92,11 +94,7 @@ else
 endif
 
 
-ifneq ($(CONFIG_MALI_KUTF), n)
-    MALI_KERNEL_TEST_API ?= 1
-else
-    MALI_KERNEL_TEST_API ?= 0
-endif
+MALI_KERNEL_TEST_API ?= 0
 
 # Experimental features (corresponding -D definition should be appended to
 # ccflags-y below, e.g. for MALI_EXPERIMENTAL_FEATURE,
@@ -108,7 +106,7 @@ endif
 #
 # ccflags
 #
-ccflags-y = \
+ccflags-y += \
     -DMALI_CUSTOMER_RELEASE=$(MALI_CUSTOMER_RELEASE) \
     -DMALI_USE_CSF=$(MALI_USE_CSF) \
     -DMALI_KERNEL_TEST_API=$(MALI_KERNEL_TEST_API) \
@@ -141,8 +139,6 @@ subdir-ccflags-y += $(ccflags-y)
 # Kernel Modules
 #
 obj-$(CONFIG_MALI_MIDGARD) += mali_kbase.o
-obj-$(CONFIG_MALI_ARBITRATION) += ../arbitration/
-obj-$(CONFIG_MALI_KUTF)    += tests/
 
 mali_kbase-y := \
     mali_kbase_cache_policy.o \
@@ -221,6 +217,7 @@ INCLUDE_SUBDIR = \
     $(src)/gpu/Kbuild \
     $(src)/hw_access/Kbuild \
     $(src)/thirdparty/Kbuild \
+    $(src)/platform/mtk_platform_common/Kbuild \
     $(src)/platform/$(MALI_PLATFORM_DIR)/Kbuild
 
 ifeq ($(CONFIG_MALI_CSF_SUPPORT),y)
