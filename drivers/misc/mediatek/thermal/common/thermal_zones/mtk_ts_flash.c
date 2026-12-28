@@ -1,14 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2017 MediaTek Inc.
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
  */
 
 #include <linux/version.h>
@@ -62,13 +54,14 @@ IMM_GetOneChannelValue(int dwChannel, int data[4], int *rawdata)
  */
 static kuid_t uid = KUIDT_INIT(0);
 static kgid_t gid = KGIDT_INIT(1000);
-static DEFINE_SEMAPHORE(sem_mutex);
+static DEFINE_SEMAPHORE(sem_mutex, 1);
 
 static unsigned int interval = 1;	/* seconds, 0 : no auto polling */
 static int trip_temp[10] = { 120000, 110000, 100000, 90000, 80000,
 				70000, 65000, 60000, 55000, 50000 };
 
 static struct thermal_zone_device *thz_dev;
+static struct thermal_trip trips[10];
 static int mtkts_btsflash_debug_log;
 static int kernelmode;
 static int g_THERMAL_TRIP[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -776,11 +769,14 @@ static int mtkts_btsflash_get_temp(struct thermal_zone_device *thermal, int *t)
 		mtkts_btsflash_dprintk("T=%d\n", (int)*t);
 
 	if ((int)*t >= polling_trip_temp1)
-		thermal->polling_delay = interval * 1000;
+		thermal->polling_delay_jiffies =
+			msecs_to_jiffies(interval * 1000);
 	else if ((int)*t < polling_trip_temp2)
-		thermal->polling_delay = interval * polling_factor2;
+		thermal->polling_delay_jiffies =
+			msecs_to_jiffies(interval * polling_factor2);
 	else
-		thermal->polling_delay = interval * polling_factor1;
+		thermal->polling_delay_jiffies =
+			msecs_to_jiffies(interval * polling_factor1);
 
 	return 0;
 }
@@ -893,31 +889,10 @@ static int mtkts_btsflash_unbind(struct thermal_zone_device *thermal,
 	return 0;
 }
 
-static int mtkts_btsflash_get_mode(struct thermal_zone_device *thermal,
-				  enum thermal_device_mode *mode)
-{
-	*mode = (kernelmode) ? THERMAL_DEVICE_ENABLED : THERMAL_DEVICE_DISABLED;
-	return 0;
-}
-
-static int mtkts_btsflash_set_mode(struct thermal_zone_device *thermal,
-				  enum thermal_device_mode mode)
+static int mtkts_btsflash_change_mode(struct thermal_zone_device *thermal,
+				     enum thermal_device_mode mode)
 {
 	kernelmode = mode;
-	return 0;
-}
-
-static int mtkts_btsflash_get_trip_type(
-struct thermal_zone_device *thermal, int trip, enum thermal_trip_type *type)
-{
-	*type = g_THERMAL_TRIP[trip];
-	return 0;
-}
-
-static int mtkts_btsflash_get_trip_temp(
-struct thermal_zone_device *thermal, int trip, int *temp)
-{
-	*temp = trip_temp[trip];
 	return 0;
 }
 
@@ -933,10 +908,7 @@ static struct thermal_zone_device_ops mtkts_btsflash_dev_ops = {
 	.bind = mtkts_btsflash_bind,
 	.unbind = mtkts_btsflash_unbind,
 	.get_temp = mtkts_btsflash_get_temp,
-	.get_mode = mtkts_btsflash_get_mode,
-	.set_mode = mtkts_btsflash_set_mode,
-	.get_trip_type = mtkts_btsflash_get_trip_type,
-	.get_trip_temp = mtkts_btsflash_get_trip_temp,
+	.change_mode = mtkts_btsflash_change_mode,
 	.get_crit_temp = mtkts_btsflash_get_crit_temp,
 };
 
@@ -980,7 +952,7 @@ static int mtkts_btsflash_read(struct seq_file *m, void *v)
 }
 
 static int mtkts_btsflash_register_thermal(void);
-static void mtkts_btsflash_uflashegister_thermal(void);
+static void mtkts_btsflash_unregister_thermal(void);
 
 static ssize_t mtkts_btsflash_write(
 struct file *file, const char __user *buffer, size_t count, loff_t *data)
@@ -1040,9 +1012,9 @@ struct file *file, const char __user *buffer, size_t count, loff_t *data)
 
 		down(&sem_mutex);
 		mtkts_btsflash_dprintk(
-			"[%s] mtkts_btsflash_uflashegister_thermal\n", __func__);
+			"[%s] mtkts_btsflash_unregister_thermal\n", __func__);
 
-		mtkts_btsflash_uflashegister_thermal();
+		mtkts_btsflash_unregister_thermal();
 
 		if (num_trip < 0 || num_trip > 10) {
 			#ifdef CONFIG_MTK_AEE_FEATURE
@@ -1108,6 +1080,10 @@ struct file *file, const char __user *buffer, size_t count, loff_t *data)
 
 		for (i = 0; i < num_trip; i++)
 			trip_temp[i] = ptr_btsflash_data->trip[i];
+		for (i = 0; i < num_trip; i++) {
+			trips[i].temperature = trip_temp[i];
+			trips[i].type = g_THERMAL_TRIP[i];
+		}
 
 		interval = ptr_btsflash_data->time_msec / 1000;
 
@@ -1345,68 +1321,26 @@ struct file *file, const char __user *buffer, size_t count, loff_t *data)
  * }
  */
 
-#if 0
-static void mtkts_btsflash_cancel_thermal_timer(void)
-{
-	/* cancel timer
-	 * mtkts_btsflash_printk("mtkts_btsflash_cancel_thermal_timer\n");
-	 *
-	 * stop thermal framework polling when entering deep idle
-	 * if (thz_dev)
-	 *	cancel_delayed_work(&(thz_dev->poll_queue));
-	 */
-}
-
-
-static void mtkts_btsflash_start_thermal_timer(void)
-{
-	/* mtkts_btsflash_printk("mtkts_btsflash_start_thermal_timer\n");
-	 * resume thermal framework polling when leaving deep idle
-	 * if (thz_dev != NULL && interval != 0)
-	 *	mod_delayed_work(system_freezable_power_efficient_wq,
-	 *			&(thz_dev->poll_queue), round_jiffies(
-	 *			msecs_to_jiffies(3000)));
-	 */
-}
-#endif
-
-static const char *thermistor_name;
-static char thermal_zone_name[20];
-static char *p_thermal_zone_name=NULL;
-static int of_parse_thermistor(struct platform_device *pdev)
-{
-	if (of_property_read_string(pdev->dev.of_node, "thermal_rename", &thermistor_name))
-		return -EINVAL;
-	strcpy(thermal_zone_name,thermistor_name);
-	p_thermal_zone_name = thermal_zone_name;
-	printk("%s thermal zone rename : %s\n", __func__, thermal_zone_name);
-	return 0;
-}
 static int mtkts_btsflash_register_thermal(void)
 {
 	mtkts_btsflash_dprintk("[%s]\n", __func__);
 
-	/*if(p_thermal_zone_name){
-	thz_dev = mtk_thermal_zone_device_register(p_thermal_zone_name, num_trip,
+	/* trips : trip 0~1 */
+	thz_dev = mtk_thermal_zone_device_register("flash_therm", trips, num_trip,
 					NULL, &mtkts_btsflash_dev_ops, 0, 0, 0,
 					interval * 1000);
-	}else { */
-		/* trips : trip 0~1 */
-		thz_dev = mtk_thermal_zone_device_register("flash_therm", num_trip,
-					NULL, &mtkts_btsflash_dev_ops, 0, 0, 0,
-					interval * 1000);
-	//}
+
 	return 0;
 }
 
-/* void mtkts_btsflash_uflashegister_cooler(void) */
+/* void mtkts_btsflash_unregister_cooler(void) */
 /* { */
 	/* if (cl_dev_sysrst) { */
-	/* mtk_thermal_cooling_device_uflashegister(cl_dev_sysrst); */
+	/* mtk_thermal_cooling_device_unregister(cl_dev_sysrst); */
 	/* cl_dev_sysrst = NULL; */
 	/* } */
 /* } */
-static void mtkts_btsflash_uflashegister_thermal(void)
+static void mtkts_btsflash_unregister_thermal(void)
 {
 	mtkts_btsflash_dprintk("[%s]\n", __func__);
 
@@ -1421,13 +1355,12 @@ static int mtkts_btsflash_open(struct inode *inode, struct file *file)
 	return single_open(file, mtkts_btsflash_read, NULL);
 }
 
-static const struct file_operations mtkts_btsflash_fops = {
-	.owner = THIS_MODULE,
-	.open = mtkts_btsflash_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtkts_btsflash_write,
-	.release = single_release,
+static const struct proc_ops mtkts_btsflash_fops = {
+	.proc_open = mtkts_btsflash_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtkts_btsflash_write,
+	.proc_release = single_release,
 };
 
 
@@ -1436,19 +1369,20 @@ static int mtkts_btsflash_param_open(struct inode *inode, struct file *file)
 	return single_open(file, mtkts_btsflash_param_read, NULL);
 }
 
-static const struct file_operations mtkts_btsflash_param_fops = {
-	.owner = THIS_MODULE,
-	.open = mtkts_btsflash_param_open,
-	.read = seq_read,
-	.llseek = seq_lseek,
-	.write = mtkts_btsflash_param_write,
-	.release = single_release,
+static const struct proc_ops mtkts_btsflash_param_fops = {
+	.proc_open = mtkts_btsflash_param_open,
+	.proc_read = seq_read,
+	.proc_lseek = seq_lseek,
+	.proc_write = mtkts_btsflash_param_write,
+	.proc_release = single_release,
 };
 
 
 #if defined(CONFIG_MEDIATEK_MT6577_AUXADC)
 static int mtkts_btsflash_probe(struct platform_device *pdev)
 {
+	struct proc_dir_entry *entry = NULL;
+	struct proc_dir_entry *mtkts_btsflash_dir = NULL;
 	int err = 0;
 	int ret = 0;
 
@@ -1459,16 +1393,11 @@ static int mtkts_btsflash_probe(struct platform_device *pdev)
 		__func__);
 		return -ENODEV;
 	}
-	of_parse_thermistor(pdev);
-	thermistor_ch8 = devm_kzalloc(&pdev->dev, sizeof(*thermistor_ch8),
-		GFP_KERNEL);
-	if (!thermistor_ch8)
-		return -ENOMEM;
 
-	thermistor_ch8 = iio_channel_get(&pdev->dev, "thermistor-ch8");
-	ret = IS_ERR(thermistor_ch8);
-	if (ret) {
-		mtkts_btsflash_printk("[%s] fail to get auxadc iio ch0: %d\n",
+	thermistor_ch8 = devm_iio_channel_get(&pdev->dev, "thermistor-ch8");
+	if (IS_ERR(thermistor_ch8)) {
+		ret = PTR_ERR(thermistor_ch8);
+		mtkts_btsflash_printk("[%s] fail to get auxadc iio: %d\n",
 			__func__, ret);
 		return ret;
 	}
@@ -1476,6 +1405,26 @@ static int mtkts_btsflash_probe(struct platform_device *pdev)
 	g_ADC_channel = thermistor_ch8->channel->channel;
 	mtkts_btsflash_printk("[%s]get auxadc iio ch: %d\n", __func__,
 		thermistor_ch8->channel->channel);
+
+	/* setup default table */
+	mtkts_btsflash_prepare_table(g_RAP_ntc_table);
+
+	mtkts_btsflash_dir = mtk_thermal_get_proc_drv_therm_dir_entry();
+	if (!mtkts_btsflash_dir) {
+		mtkts_btsflash_dprintk(
+			"[%s]: mkdir /proc/driver/thermal failed\n", __func__);
+	} else {
+		entry = proc_create("tzbtsflash", 0664, mtkts_btsflash_dir,
+				&mtkts_btsflash_fops);
+		if (entry)
+			proc_set_user(entry, uid, gid);
+
+		entry = proc_create("tzbtsflash_param", 0664, mtkts_btsflash_dir,
+				&mtkts_btsflash_param_fops);
+		if (entry)
+			proc_set_user(entry, uid, gid);
+	}
+	mtkts_btsflash_register_thermal();
 
 	return err;
 }
@@ -1505,13 +1454,21 @@ static struct platform_driver mtk_thermal_btsflash_driver = {
 
 static int __init mtkts_btsflash_init(void)
 {
-	struct proc_dir_entry *entry = NULL;
-	struct proc_dir_entry *mtkts_btsflash_dir = NULL;
+	int i;
+
 #if defined(CONFIG_MEDIATEK_MT6577_AUXADC)
 	int err = 0;
+#else
+	struct proc_dir_entry *entry = NULL;
+	struct proc_dir_entry *mtkts_btsflash_dir = NULL;
 #endif
 
 	mtkts_btsflash_dprintk("[%s]\n", __func__);
+
+	for (i = 0; i < num_trip; i++) {
+		trips[i].temperature = trip_temp[i];
+		trips[i].type = g_THERMAL_TRIP[i];
+	}
 
 #if defined(CONFIG_MEDIATEK_MT6577_AUXADC)
 	err = platform_driver_register(&mtk_thermal_btsflash_driver);
@@ -1519,7 +1476,7 @@ static int __init mtkts_btsflash_init(void)
 		mtkts_btsflash_printk("thermal driver callback register failed.\n");
 		return err;
 	}
-#endif
+#else
 	/* setup default table */
 	mtkts_btsflash_prepare_table(g_RAP_ntc_table);
 
@@ -1539,9 +1496,6 @@ static int __init mtkts_btsflash_init(void)
 			proc_set_user(entry, uid, gid);
 	}
 	mtkts_btsflash_register_thermal();
-#if 0
-	mtkTTimer_register("mtktsbtsflash", mtkts_btsflash_start_thermal_timer,
-					mtkts_btsflash_cancel_thermal_timer);
 #endif
 	return 0;
 }
@@ -1549,11 +1503,8 @@ static int __init mtkts_btsflash_init(void)
 static void __exit mtkts_btsflash_exit(void)
 {
 	mtkts_btsflash_dprintk("[%s]\n", __func__);
-	mtkts_btsflash_uflashegister_thermal();
-#if 0
-	mtkTTimer_uflashegister("mtktsbtsflash");
-#endif
-	/* mtkts_btsflash_uflashegister_cooler(); */
+	mtkts_btsflash_unregister_thermal();
+	/* mtkts_btsflash_unregister_cooler(); */
 }
 
 module_init(mtkts_btsflash_init);
