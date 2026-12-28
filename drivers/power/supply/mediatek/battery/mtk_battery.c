@@ -39,6 +39,7 @@
 #include <linux/cdev.h>		/* cdev */
 
 #include <linux/err.h>	/* IS_ERR, PTR_ERR */
+#include <linux/thermal.h>
 #include <linux/reboot.h>	/*kernel_power_off*/
 #include <linux/proc_fs.h>
 #include <linux/of_fdt.h>	/*of_dt API*/
@@ -668,6 +669,33 @@ static int battery_is_writeable(struct power_supply *psy, enum power_supply_prop
 	return rc;
 }
 
+
+static int battery_cooler_get_max(struct thermal_cooling_device *cdev,
+				  unsigned long *state)
+{
+	*state = charger_manager_get_max_thermal_level();
+	return 0;
+}
+
+static int battery_cooler_get_cur(struct thermal_cooling_device *cdev,
+				  unsigned long *state)
+{
+	*state = charger_manager_get_thermal_level();
+	return 0;
+}
+
+static int battery_cooler_set_cur(struct thermal_cooling_device *cdev,
+				  unsigned long state)
+{
+	charger_manager_set_thermal_level(state);
+	return 0;
+}
+
+static const struct thermal_cooling_device_ops battery_cooler_ops = {
+	.get_max_state = battery_cooler_get_max,
+	.get_cur_state = battery_cooler_get_cur,
+	.set_cur_state = battery_cooler_set_cur,
+};
 
 /* battery_data initialization */
 struct battery_data battery_main = {
@@ -4509,6 +4537,7 @@ static int battery_probe(struct platform_device *dev)
 	const char *fg_swocv_i = NULL;
 	char fg_swocv_i_tmp[10];
 	int fg_swocv_i_len = 0;
+	struct thermal_cooling_device *cooler;
 	const char *shutdown_time = NULL;
 	char shutdown_time_tmp[10];
 	int shutdown_time_len = 0;
@@ -4552,6 +4581,12 @@ static int battery_probe(struct platform_device *dev)
 	battery_main.USE_TI_GAUGE = of_property_read_bool(np, "use-ti-gauge");
 	battery_main.ti_bms_psy = power_supply_get_by_name("bms");
 	bm_err("[BAT_probe] power_supply_register Battery Success !!\n");
+
+	cooler = thermal_cooling_device_register("battery", NULL,
+						 &battery_cooler_ops);
+	if (IS_ERR(cooler))
+		bm_err("[BAT_probe] battery cooler register fail: %ld\n",
+		       PTR_ERR(cooler));
 #endif
 	ret = device_create_file(&(dev->dev), &dev_attr_Battery_Temperature);
 	ret = device_create_file(&(dev->dev), &dev_attr_UI_SOC);
