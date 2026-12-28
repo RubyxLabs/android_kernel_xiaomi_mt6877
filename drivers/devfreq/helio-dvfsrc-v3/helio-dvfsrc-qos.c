@@ -256,6 +256,9 @@ int mt6877_dvfsrc_sync(void)
 	for (type = 1; type < DVFSRC_QOS_NUM_CLASSES; type++) {
 		ret = commit_data(type,
 			mtk_pm_qos_request(dvfsrc_qos_classes[type]), 1);
+		/* The vote is in place, the level is just still changing. */
+		if (ret == -EBUSY)
+			ret = 0;
 		if (ret)
 			break;
 	}
