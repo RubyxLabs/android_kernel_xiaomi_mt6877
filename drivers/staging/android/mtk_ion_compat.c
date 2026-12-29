@@ -797,6 +797,23 @@ out_put:
 	return ret;
 }
 
+static int mtk_ion_sync_fd(int fd)
+{
+	struct dma_buf *dmabuf;
+	int ret;
+
+	dmabuf = dma_buf_get(fd);
+	if (IS_ERR(dmabuf))
+		return PTR_ERR(dmabuf);
+
+	ret = mtk_ion_cache_end(dmabuf, DMA_BIDIRECTIONAL, false, 0, 0);
+	if (!ret)
+		ret = mtk_ion_cache_begin(dmabuf, DMA_BIDIRECTIONAL, false, 0, 0);
+	dma_buf_put(dmabuf);
+
+	return ret;
+}
+
 static long mtk_ion_system(struct mtk_ion_compat_client *client,
 			   void __user *argp)
 {
@@ -918,6 +935,11 @@ static long mtk_ion_ioctl(struct file *file, unsigned int cmd,
 		}
 		return 0;
 
+	case ION_IOC_SYNC:
+		if (copy_from_user(&fd_data, argp, sizeof(fd_data)))
+			return -EFAULT;
+		return mtk_ion_sync_fd(fd_data.fd);
+
 	case ION_IOC_CUSTOM:
 		return mtk_ion_custom(client, argp);
 
@@ -1035,6 +1057,7 @@ static long mtk_ion_compat_ioctl(struct file *file, unsigned int cmd,
 	case ION_IOC_FREE:
 	case ION_IOC_SHARE:
 	case ION_IOC_MAP:
+	case ION_IOC_SYNC:
 		return mtk_ion_ioctl(file, cmd,
 				      (unsigned long)compat_ptr(arg));
 	case MTK_ION_IOC_CUSTOM32:
