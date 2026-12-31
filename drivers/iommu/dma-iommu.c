@@ -1756,8 +1756,10 @@ int iommu_dma_sync_sgtable_range(struct device *dev, struct sg_table *table,
 			arch_sync_dma_for_cpu(phys, stop - start, direction);
 		else
 			arch_sync_dma_for_device(phys, stop - start, direction);
-		if (sg_end >= end)
+		if (sg_end >= end) {
+			arch_sync_dma_flush();
 			return 0;
+		}
 		position = sg_end;
 	}
 	return -EINVAL;
