@@ -13260,6 +13260,31 @@ wlanSuspendRekeyOffload(struct GLUE_INFO *prGlueInfo, uint8_t ucRekeyMode)
 	return u4Rslt;
 }
 
+/* After resuming, WinStart will unsync with AP's SN.
+ * Set fgFirstSnToWinStart for all valid BA entry before suspend.
+ */
+void wlanResyncRxBaWindow(struct ADAPTER *prAdapter)
+{
+#if CFG_WOW_SUPPORT
+	struct STA_RECORD *prStaRec;
+	struct RX_BA_ENTRY *prRxBaEntry;
+	uint8_t idx, i;
+
+	for (idx = 0; idx < CFG_STA_REC_NUM; idx++) {
+		prStaRec = cnmGetStaRecByIndex(prAdapter, idx);
+		if (!prStaRec)
+			continue;
+
+		for (i = 0; i < CFG_RX_MAX_BA_TID_NUM; i++) {
+			prRxBaEntry = prStaRec->aprRxReorderParamRefTbl[i];
+			if (!prRxBaEntry || !(prRxBaEntry->fgIsValid))
+				continue;
+			prRxBaEntry->fgFirstSnToWinStart = TRUE;
+		}
+	}
+#endif
+}
+
 /*----------------------------------------------------------------------------*/
 /*!
 * @brief This function is a wrapper to send power-saving mode command
@@ -13274,8 +13299,6 @@ wlanSuspendRekeyOffload(struct GLUE_INFO *prGlueInfo, uint8_t ucRekeyMode)
 void wlanSuspendPmHandle(struct GLUE_INFO *prGlueInfo)
 {
 	uint8_t idx, i;
-	struct STA_RECORD *prStaRec;
-	struct RX_BA_ENTRY *prRxBaEntry;
 #if CFG_WOW_SUPPORT
 	enum PARAM_POWER_MODE ePwrMode;
 #endif
@@ -13372,24 +13395,7 @@ void wlanSuspendPmHandle(struct GLUE_INFO *prGlueInfo)
 	}
 #endif
 
-	/* After resuming, WinStart will unsync with AP's SN.
-	 * Set fgFirstSnToWinStart for all valid BA entry before suspend.
-	 */
-	for (idx = 0; idx < CFG_STA_REC_NUM; idx++) {
-		prStaRec = cnmGetStaRecByIndex(prGlueInfo->prAdapter, idx);
-		if (!prStaRec)
-			continue;
-
-		for (i = 0; i < CFG_RX_MAX_BA_TID_NUM; i++) {
-			prRxBaEntry = prStaRec->aprRxReorderParamRefTbl[i];
-			if (!prRxBaEntry || !(prRxBaEntry->fgIsValid))
-				continue;
-#if CFG_WOW_SUPPORT
-			prRxBaEntry->fgFirstSnToWinStart = TRUE;
-#endif
-		}
-	}
-
+	wlanResyncRxBaWindow(prGlueInfo->prAdapter);
 }
 
 /*----------------------------------------------------------------------------*/

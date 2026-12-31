@@ -6569,6 +6569,7 @@ int mtk_cfg80211_suspend(struct wiphy *wiphy,
 		set_bit(SUSPEND_FLAG_CLEAR_WHEN_RESUME,
 			&prGlueInfo->prAdapter->ulSuspendFlag);
 		halSetSuspendFlagToFw(prGlueInfo->prAdapter, TRUE);
+		wlanResyncRxBaWindow(prGlueInfo->prAdapter);
 	}
 end:
 	kalHaltUnlock();

@@ -2298,6 +2298,8 @@ wlanSortChannel(struct ADAPTER *prAdapter,
 		enum ENUM_CHNL_SORT_POLICY ucSortType,
 		u_int8_t fgNoDfs);
 
+void wlanResyncRxBaWindow(struct ADAPTER *prAdapter);
+
 void wlanSuspendPmHandle(struct GLUE_INFO *prGlueInfo);
 void wlanResumePmHandle(struct GLUE_INFO *prGlueInfo);
 uint32_t wlanWakeUpWiFi(struct ADAPTER *prAdapter);
